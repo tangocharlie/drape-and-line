@@ -22,8 +22,16 @@ export default {
 
         return Response.json({ ok: true });
       } catch (err) {
-        return Response.json({ error: 'Server error' }, { status: 500 });
+        return Response.json(
+          { error: err?.message || 'Server error' },
+          { status: 500 }
+        );
       }
+    }
+
+    // Acknowledge affiliate click beacons without failing
+    if (url.pathname === '/api/track-click' && request.method === 'POST') {
+      return new Response(null, { status: 204 });
     }
 
     // Serve index.html and any other static assets
