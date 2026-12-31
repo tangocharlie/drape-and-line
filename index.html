@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DRAPE &amp; LINE — Virtual Try-On Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#F7F4EE',
+            card: '#FFFFFF',
+            taupe: '#E4DDD3',
+            stone: '#EDE8DF',
+            ink: '#2C2A28',
+            muted: '#6E6860',
+            sage: '#4F6D52',
+            sageDark: '#3E5741',
+            sageSoft: '#EAF0EA'
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg-cream: #F7F4EE;
+      --card-bg: #FFFFFF;
+      --border-taupe: #E4DDD3;
+      --ink-primary: #2C2A28;
+      --accent-sage: #4F6D52;
+    }
+
+    body {
+      background-color: var(--bg-cream);
+      color: var(--ink-primary);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      overflow-x: hidden;
+    }
+
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 3px;
+      background: #D8D1C6;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #4F6D52;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(44, 42, 40, 0.25);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type="range"].studio-slider::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #4F6D52;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(44, 42, 40, 0.25);
+    }
+
+    .swatch-satin {
+      background: linear-gradient(135deg, #3c543e 0%, #6d8f70 42%, #3a513d 68%, #5e7e61 100%);
+    }
+    .swatch-linen {
+      background-color: #E7E0D5;
+      background-image:
+        repeating-linear-gradient(0deg, rgba(110,104,96,0.08) 0px, rgba(110,104,96,0.08) 1px, transparent 1px, transparent 3px),
+        repeating-linear-gradient(90deg, rgba(110,104,96,0.08) 0px, rgba(110,104,96,0.08) 1px, transparent 1px, transparent 3px);
+    }
+    .swatch-floral {
+      background-color: #F4EFE6;
+      background-image:
+        radial-gradient(circle at 22% 28%, #B56E5D 0 4px, transparent 4.5px),
+        radial-gradient(circle at 22% 28%, #E6C184 0 1.8px, transparent 2px),
+        radial-gradient(circle at 72% 35%, #4F6D52 0 3.5px, transparent 4px),
+        radial-gradient(circle at 46% 74%, #C69B4B 0 3.8px, transparent 4.2px),
+        radial-gradient(circle at 78% 76%, #B56E5D 0 2.8px, transparent 3.2px),
+        radial-gradient(circle at 20% 78%, #6B826E 0 2.5px, transparent 3px);
+    }
+    .swatch-polka {
+      background-color: #FAF8F5;
+      background-image: radial-gradient(#2C2A28 1.5px, transparent 1.7px);
+      background-size: 8px 8px;
+    }
+    .swatch-velvet {
+      background: radial-gradient(circle at 30% 25%, #6d2838 0%, #3E121D 60%, #240910 100%);
+    }
+
+    .bbox-handle {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      background: #FFFFFF;
+      border: 1.5px solid #2C2A28;
+      border-radius: 2px;
+      pointer-events: none;
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #D2C9BC;
+      border-radius: 999px;
+    }
+
+    #info-modal[hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-cream text-ink">
+
+  <!-- Hidden global file input for Upload Photo / Change Photo -->
+  <input id="global-photo-input" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" />
+
+  <!-- ==================== STICKY TOP NAVIGATION HEADER ==================== -->
+  <header class="sticky top-0 z-40 bg-cream/95 backdrop-blur-md border-b border-taupe">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-4">
+
+      <!-- Brand Identity -->
+      <a href="#try-on" onclick="switchView('tryon'); return false;" class="flex items-center gap-3 shrink-0 group">
+        <div class="w-9 h-9 rounded-full border border-taupe bg-card flex items-center justify-center group-hover:border-sage transition-colors">
+          <svg class="w-5 h-5 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 4.5a1.5 1.5 0 0 1 1.5 1.5c0 .9-.7 1.3-1.5 1.8v1" />
+            <path d="M12 8.8 5.2 13.5a.8.8 0 0 0 .45 1.45H18.35a.8.8 0 0 0 .45-1.45L12 8.8Z" />
+            <path d="M9.5 15 8 20.5h8L14.5 15" />
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <span class="block font-serif text-lg sm:text-xl tracking-wide text-ink font-medium">DRAPE &amp; LINE</span>
+          <span class="hidden sm:block text-[10px] tracking-[0.06em] text-muted">The Interactive Dress Lookbook &amp; Bespoke Design Studio</span>
+        </div>
+      </a>
+
+      <!-- Center Navigation Tabs -->
+      <nav class="hidden lg:flex items-center gap-6" aria-label="Primary Navigation">
+        <button type="button" data-nav="lookbook" class="nav-tab text-[11px] uppercase tracking-[0.14em] font-medium text-muted hover:text-ink py-1 border-b-2 border-transparent transition-colors">
+          Dress Lookbook
+        </button>
+        <button type="button" data-nav="atelier" class="nav-tab text-[11px] uppercase tracking-[0.14em] font-medium text-muted hover:text-ink py-1 border-b-2 border-transparent transition-colors">
+          Atelier Studio
+        </button>
+        <button type="button" data-nav="tryon" class="nav-tab text-[11px] uppercase tracking-[0.14em] font-semibold text-ink py-1 border-b-2 border-sage transition-colors">
+          Virtual Try-On (Active)
+        </button>
+        <button type="button" data-nav="trending" class="nav-tab text-[11px] uppercase tracking-[0.14em] font-medium text-muted hover:text-ink py-1 border-b-2 border-transparent transition-colors">
+          Trending
+        </button>
+        <button type="button" data-nav="quiz" class="nav-tab text-[11px] uppercase tracking-[0.14em] font-medium text-muted hover:text-ink py-1 border-b-2 border-transparent transition-colors">
+          Style Quiz
+        </button>
+        <button type="button" id="nav-saved-btn" class="text-[11px] uppercase tracking-[0.14em] font-medium text-muted hover:text-ink py-1 border-b-2 border-transparent transition-colors inline-flex items-center gap-1.5">
+          <span>Saved Ideas</span>
+          <span class="px-1.5 py-0.5 rounded-full bg-sageSoft text-sage text-[10px] font-semibold" id="header-saved-count">0</span>
+        </button>
+      </nav>
+
+      <!-- Right Action Controls -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button type="button" id="header-upload-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-card border border-taupe hover:border-ink text-[11px] uppercase tracking-[0.1em] font-medium text-ink transition-colors shadow-sm">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M12 15V4m0 0-4 4m4-4 4 4" />
+          </svg>
+          <span class="hidden sm:inline">Upload Photo</span>
+        </button>
+
+        <button type="button" id="avatar-pill-btn" class="inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-card border border-taupe hover:border-ink transition-colors">
+          <span class="w-7 h-7 rounded-full bg-sageSoft text-sage flex items-center justify-center font-serif text-xs font-medium">MS</span>
+          <span class="hidden md:inline text-xs font-medium text-ink">My Studio</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Secondary Nav Strip -->
+    <div class="lg:hidden border-t border-taupe/70 px-3 py-2 flex items-center gap-2 overflow-x-auto custom-scroll">
+      <button type="button" data-nav="lookbook" class="nav-tab-mobile shrink-0 px-3 py-1 rounded-full text-[11px] font-medium border border-taupe bg-card text-muted">Lookbook</button>
+      <button type="button" data-nav="atelier" class="nav-tab-mobile shrink-0 px-3 py-1 rounded-full text-[11px] font-medium border border-taupe bg-card text-muted">Atelier Studio</button>
+      <button type="button" data-nav="tryon" class="nav-tab-mobile shrink-0 px-3 py-1 rounded-full text-[11px] font-medium border border-sage bg-sage text-white">Try-On (Active)</button>
+      <button type="button" data-nav="trending" class="nav-tab-mobile shrink-0 px-3 py-1 rounded-full text-[11px] font-medium border border-taupe bg-card text-muted">Trending</button>
+      <button type="button" data-nav="quiz" class="nav-tab-mobile shrink-0 px-3 py-1 rounded-full text-[11px] font-medium border border-taupe bg-card text-muted">Style Quiz</button>
+      <button type="button" onclick="openSavedDrawer()" class="shrink-0 px-3 py-1 rounded-full text-[11px] font-medium border border-taupe bg-card text-ink">Saved (<span id="mobile-saved-count">0</span>)</button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
+
+    <!-- ==================== VIEW 1: VIRTUAL TRY-ON (DEFAULT 3-COLUMN STUDIO) ==================== -->
+    <section id="view-tryon" class="space-y-7">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- LEFT COLUMN: 1. CUSTOMIZE SILHOUETTE -->
+        <aside class="lg:col-span-3 space-y-2.5">
+          <h2 class="text-[11px] uppercase tracking-[0.16em] font-semibold text-ink px-0.5">1. Customize Silhouette</h2>
+
+          <div class="bg-card rounded-2xl border border-taupe p-4 sm:p-5 space-y-5 shadow-[0_2px_12px_rgba(44,42,40,0.03)]">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-ink">Neckline</span>
+                <span id="label-neckline" class="text-[10px] uppercase tracking-wider text-sage font-medium">Sweetheart</span>
+              </div>
+              <div id="grid-neckline" class="grid grid-cols-5 gap-1.5"></div>
+            </div>
+
+            <div class="space-y-2 pt-3 border-t border-taupe/70">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-ink">Sleeve</span>
+                <span id="label-sleeve" class="text-[10px] uppercase tracking-wider text-sage font-medium">Sleeveless</span>
+              </div>
+              <div id="grid-sleeve" class="grid grid-cols-5 gap-1.5"></div>
+            </div>
+
+            <div class="space-y-2 pt-3 border-t border-taupe/70">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-ink">Skirt</span>
+                <span id="label-skirt" class="text-[10px] uppercase tracking-wider text-sage font-medium">Bias-Cut Midi</span>
+              </div>
+              <div id="grid-skirt" class="grid grid-cols-5 gap-1.5"></div>
+            </div>
+
+            <div class="space-y-2 pt-3 border-t border-taupe/70">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-ink">Fabric &amp; Pattern</span>
+                <span id="label-fabric" class="text-[10px] uppercase tracking-wider text-sage font-medium">Heavy Silk Satin</span>
+              </div>
+              <div id="grid-fabric" class="grid grid-cols-5 gap-1.5"></div>
+            </div>
+
+            <div class="space-y-2.5 pt-3 border-t border-taupe/70">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-ink">Color</span>
+                <span id="label-color-meta" class="text-[10px] text-muted font-mono">Olive Sage • #4F6D52</span>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <div id="grid-colors" class="flex items-center gap-2"></div>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer shrink-0" title="Custom Hex Color">
+                  <input id="custom-hex-input" type="color" value="#4F6D52" class="w-8 h-7 rounded-md border border-taupe cursor-pointer bg-transparent p-0.5" />
+                </label>
+              </div>
+            </div>
+
+            <div class="pt-2">
+              <button id="btn-randomize" type="button" class="w-full py-2.5 px-4 rounded-xl bg-cream border border-taupe hover:border-ink text-[11px] uppercase tracking-[0.14em] font-medium text-ink transition-colors flex items-center justify-center gap-1.5">
+                <span>✦</span>
+                <span>Randomize / Inspire Me</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <!-- CENTER COLUMN: 2. VIRTUAL TRY-ON -->
+        <div class="lg:col-span-6 space-y-2.5">
+          <h2 class="text-[11px] uppercase tracking-[0.16em] font-semibold text-ink px-0.5">2. Virtual Try-On</h2>
+
+          <div class="bg-card rounded-2xl border border-taupe p-4 sm:p-5 space-y-4 shadow-[0_2px_12px_rgba(44,42,40,0.03)]">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-serif text-lg sm:text-xl tracking-wide text-ink">VIRTUAL TRY-ON STUDIO</h3>
+              <div class="flex items-center gap-2">
+                <button id="btn-change-photo" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-cream border border-taupe hover:border-ink text-[11px] font-medium text-ink transition-colors">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M12 15V4m0 0-4 4m4-4 4 4" />
+                  </svg>
+                  <span>Change Photo</span>
+                </button>
+                <button id="btn-reset-fit" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-cream border border-taupe hover:border-ink text-[11px] font-medium text-ink transition-colors">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5" />
+                  </svg>
+                  <span>Reset Fit</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="tryon-stage" class="relative w-full aspect-[4/5] min-h-[420px] rounded-xl bg-[#EAE4DA] border border-taupe overflow-hidden select-none touch-none flex items-center justify-center">
+              <div class="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 backdrop-blur-sm border border-taupe text-[10px] tracking-[0.06em] text-ink shadow-sm pointer-events-none">
+                <span class="w-1.5 h-1.5 rounded-full bg-sage"></span>
+                <span id="photo-status-text">ACTIVE • MODEL SILHOUETTE: studio_default.svg</span>
+              </div>
+
+              <img id="uploaded-photo-img" alt="Uploaded try-on photo" class="max-w-full max-h-full w-auto h-auto object-contain object-center bg-[#EAE4DA] hidden pointer-events-none" />
+
+              <div id="default-model-bg" class="absolute inset-0 w-full h-full flex items-center justify-center pointer-events-none">
+                <svg viewBox="0 0 400 500" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+                  <defs>
+                    <linearGradient id="wallGrad" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#F2ECE2" />
+                      <stop offset="55%" stop-color="#E5DDD1" />
+                      <stop offset="100%" stop-color="#D7CEC0" />
+                    </linearGradient>
+                    <linearGradient id="skinGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#EBD1BA" />
+                      <stop offset="100%" stop-color="#DFC0A5" />
+                    </linearGradient>
+                  </defs>
+                  <rect width="400" height="500" fill="url(#wallGrad)" />
+                  <path d="M90 500V120C90 60 138 25 200 25C262 25 310 60 310 120V500Z" fill="#FAF7F1" opacity="0.55" />
+                  <rect x="0" y="428" width="400" height="72" fill="#D4CABC" opacity="0.5" />
+                  <ellipse cx="200" cy="442" rx="54" ry="8" fill="#B5AA9B" opacity="0.45" />
+                  <path d="M174 86C168 62 182 46 200 46C218 46 232 62 226 86C228 104 222 114 218 118H182C178 114 172 104 174 86Z" fill="#443025" />
+                  <path d="M189 102H211V128H189Z" fill="url(#skinGrad)" />
+                  <path d="M150 138C164 128 182 126 200 126C218 126 236 128 250 138L258 158L244 275L232 273L236 172L224 174L222 252L218 338L216 436H203L200 326L197 436H184L182 338L178 252L176 174L164 172L168 273L156 275L142 158Z" fill="url(#skinGrad)" />
+                  <ellipse cx="200" cy="83" rx="18" ry="23" fill="url(#skinGrad)" />
+                  <path d="M182 78C184 62 195 56 205 56C214 56 218 64 218 76C213 69 205 66 196 67C189 68 185 72 182 78Z" fill="#443025" />
+                  <path d="M194 93Q200 97 206 93" fill="none" stroke="#9B6A58" stroke-width="1.3" stroke-linecap="round" />
+                  <circle cx="193" cy="82" r="1.4" fill="#3B2B23" />
+                  <circle cx="207" cy="82" r="1.4" fill="#3B2B23" />
+                  <ellipse cx="190" cy="439" rx="7.5" ry="3.5" fill="#9E8D7C" />
+                  <ellipse cx="210" cy="439" rx="7.5" ry="3.5" fill="#9E8D7C" />
+                </svg>
+              </div>
+
+              <div id="tryon-overlay" class="absolute top-1/2 left-1/2 z-10 cursor-grab active:cursor-grabbing origin-center" style="width: 44%; transform: translate(-50%, -44%) scale(1, 1) rotate(0deg); opacity: 0.98;">
+                <div class="relative w-full h-full border border-ink/40 border-dashed p-1">
+                  <span class="bbox-handle -top-1.5 -left-1.5"></span>
+                  <span class="bbox-handle -top-1.5 -right-1.5"></span>
+                  <span class="bbox-handle -bottom-1.5 -left-1.5"></span>
+                  <span class="bbox-handle -bottom-1.5 -right-1.5"></span>
+                  <div id="tryon-dress-svg" class="w-full h-full pointer-events-none drop-shadow-[0_12px_20px_rgba(44,42,40,0.22)]"></div>
+                </div>
+              </div>
+
+              <div id="callout-neckline" class="absolute top-[25%] right-3 sm:right-5 z-20 pointer-events-none">
+                <div class="px-2.5 py-1 rounded-md bg-white/95 border border-taupe shadow-sm text-[9px] sm:text-[10px] uppercase tracking-[0.12em] font-medium text-ink whitespace-nowrap">
+                  Sweetheart Neckline
+                </div>
+              </div>
+              <div id="callout-skirt" class="absolute bottom-[27%] right-3 sm:right-5 z-20 pointer-events-none">
+                <div class="px-2.5 py-1 rounded-md bg-white/95 border border-taupe shadow-sm text-[9px] sm:text-[10px] uppercase tracking-[0.12em] font-medium text-ink whitespace-nowrap">
+                  Bias-Cut Silk Midi
+                </div>
+              </div>
+
+              <div class="absolute bottom-2.5 left-3 z-20 pointer-events-none px-2 py-0.5 rounded bg-white/80 text-[9px] text-muted">
+                100% client-side • Your photo never leaves this browser
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5 pt-1 px-1">
+              <label class="space-y-1.5">
+                <div class="flex justify-between text-[10px] uppercase tracking-[0.08em]">
+                  <span class="text-muted font-medium">Scale</span>
+                  <span id="val-scale" class="text-ink font-semibold">100%</span>
+                </div>
+                <input id="slider-scale" type="range" min="55" max="160" value="100" class="studio-slider" />
+              </label>
+
+              <label class="space-y-1.5">
+                <div class="flex justify-between text-[10px] uppercase tracking-[0.08em]">
+                  <span class="text-muted font-medium">Width</span>
+                  <span id="val-width" class="text-ink font-semibold">100%</span>
+                </div>
+                <input id="slider-width" type="range" min="70" max="140" value="100" class="studio-slider" />
+              </label>
+
+              <label class="space-y-1.5">
+                <div class="flex justify-between text-[10px] uppercase tracking-[0.08em]">
+                  <span class="text-muted font-medium">Rotation</span>
+                  <span id="val-rotate" class="text-ink font-semibold">0°</span>
+                </div>
+                <input id="slider-rotate" type="range" min="-25" max="25" value="0" class="studio-slider" />
+              </label>
+
+              <label class="space-y-1.5">
+                <div class="flex justify-between text-[10px] uppercase tracking-[0.08em]">
+                  <span class="text-muted font-medium">Opacity</span>
+                  <span id="val-opacity" class="text-ink font-semibold">98%</span>
+                </div>
+                <input id="slider-opacity" type="range" min="35" max="100" value="98" class="studio-slider" />
+              </label>
+            </div>
+
+            <div class="pt-2 border-t border-taupe/70 flex flex-col sm:flex-row gap-2.5 justify-end">
+              <button id="btn-snapshot" type="button" class="px-4 py-2.5 rounded-full bg-cream border border-taupe hover:border-ink text-xs font-medium text-ink transition-colors inline-flex items-center justify-center gap-1.5">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M12 4v11m0 0-4-4m4 4 4-4" />
+                </svg>
+                <span>Snapshot &amp; Download</span>
+              </button>
+              <button id="btn-save-design" type="button" class="px-5 py-2.5 rounded-full bg-sage hover:bg-sageDark text-white text-xs font-medium transition-colors inline-flex items-center justify-center gap-1.5 shadow-sm">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                </svg>
+                <span>Save Design to Lookbook</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: 3. STYLE IDEA & AFFILIATE DETAILS -->
+        <aside class="lg:col-span-3 space-y-2.5">
+          <h2 class="text-[11px] uppercase tracking-[0.16em] font-semibold text-ink px-0.5">3. Style Idea &amp; Affiliate Details</h2>
+
+          <div class="bg-card rounded-2xl border border-taupe p-4 sm:p-5 space-y-5 shadow-[0_2px_12px_rgba(44,42,40,0.03)]">
+            <div class="space-y-1.5">
+              <p class="text-[10px] uppercase tracking-[0.16em] text-sage font-semibold">Dress Concept:</p>
+              <h3 id="concept-title" class="font-serif text-xl sm:text-[22px] leading-snug text-ink uppercase">
+                THE SAGE SUNSET BIAS MIDI
+              </h3>
+            </div>
+
+            <div class="space-y-3.5 text-xs leading-relaxed text-muted">
+              <div>
+                <p class="text-[11px] font-semibold text-ink mb-0.5">Styling Notes</p>
+                <p id="concept-notes">An effortless, draped cocktail silhouette featuring a structural sweetheart bodice and fluid bias-cut drape. Perfect for summer weddings and golden hour gatherings.</p>
+              </div>
+              <div>
+                <p class="text-[11px] font-semibold text-ink mb-0.5">Recommendations</p>
+                <p id="concept-recs">Pair with strappy gold mules, delicate pearl drop earrings, and a woven clutch.</p>
+              </div>
+              <div>
+                <p class="text-[11px] font-semibold text-ink mb-0.5">Fabric Breakdown</p>
+                <p id="concept-fabric">100% Mulberry Silk Satin • 19mm weight • Natural luster</p>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-taupe/70 space-y-2.5">
+              <p class="text-[10px] uppercase tracking-[0.14em] font-semibold text-ink">Shop Similar Ready-to-Wear</p>
+              <div class="space-y-2">
+                <select id="retailer-select" aria-label="Select a brand or store" class="w-full px-3 py-2 rounded-lg bg-cream border border-taupe text-xs text-ink focus:outline-none focus:border-sage cursor-pointer">
+                  <option value="amazon">Amazon.ca</option>
+                  <option value="reformation">Reformation</option>
+                  <option value="nordstrom">Nordstrom</option>
+                  <option value="aritzia">Aritzia</option>
+                  <option value="lulus">Lulus</option>
+                  <option value="anthropologie">Anthropologie</option>
+                  <option value="revolve">Revolve</option>
+                  <option value="azazie">Azazie</option>
+                  <option value="simons">Simons</option>
+                </select>
+                <a id="btn-search-retailer" href="https://www.amazon.ca/s?k=Olive%20Sage%20Sweetheart%20Silk%20Satin%20Bias-Cut%20Midi%20dress" target="_blank" rel="sponsored nofollow noopener" class="w-full py-2 px-3.5 rounded-lg bg-ink hover:bg-sage text-white text-[11px] font-medium transition-colors flex items-center justify-center gap-1.5">
+                  <span>Search on Store</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+              </div>
+              <div id="affiliate-cards" class="space-y-2.5 pt-1"></div>
+              <p class="text-[9px] text-muted/80 leading-tight">Commissionable affiliate links — searches the selected store for your customized silhouette.</p>
+            </div>
+
+            <div class="pt-4 border-t border-taupe/70 space-y-2">
+              <p class="text-[10px] uppercase tracking-[0.14em] font-semibold text-ink">Save This Design to Inbox</p>
+              <form id="inbox-email-form" class="flex gap-1.5">
+                <input id="inbox-email-input" type="email" required placeholder="Enter email..." class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-cream border border-taupe text-xs text-ink placeholder:text-muted focus:outline-none focus:border-sage" />
+                <button type="submit" class="px-3.5 py-2 rounded-lg bg-sage hover:bg-sageDark text-white text-[11px] font-medium whitespace-nowrap transition-colors">
+                  Send My Look
+                </button>
+              </form>
+              <p id="inbox-email-status" class="text-[11px] text-sage min-h-[16px]"></p>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- BOTTOM STRIP -->
+      <section class="space-y-3 pt-2">
+        <div class="flex items-center justify-between px-0.5">
+          <h2 class="text-[11px] uppercase tracking-[0.16em] font-semibold text-ink">Explore More Dress Ideas to Customize &amp; Try On</h2>
+          <button type="button" onclick="switchView('lookbook')" class="text-[11px] text-sage hover:text-ink font-medium transition-colors">
+            View Full Lookbook →
+          </button>
+        </div>
+        <div id="preset-strip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      </section>
+    </section>
+
+    <!-- ==================== VIEW 2: DRESS LOOKBOOK ==================== -->
+    <section id="view-lookbook" class="hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-taupe pb-5">
+        <div>
+          <p class="text-[10px] uppercase tracking-[0.2em] text-sage font-semibold">Seasonal Archive</p>
+          <h1 class="font-serif text-3xl sm:text-4xl text-ink mt-1">Dress Lookbook</h1>
+          <p class="text-sm text-muted mt-1">Filter curated silhouettes, preview colorways, and send any dress straight to Virtual Try-On.</p>
+        </div>
+        <div id="lookbook-filters" class="flex flex-wrap gap-2"></div>
+      </div>
+      <div id="lookbook-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: ATELIER STUDIO ==================== -->
+    <section id="view-atelier" class="hidden space-y-6">
+      <div class="bg-card rounded-2xl border border-taupe p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-5 flex flex-col items-center justify-center rounded-2xl bg-cream border border-taupe p-8 min-h-[460px]">
+          <div id="atelier-focused-svg" class="w-56 sm:w-64 drop-shadow-md"></div>
+          <p id="atelier-focused-caption" class="text-xs text-muted mt-4 uppercase tracking-[0.14em] text-center"></p>
+        </div>
+        <div class="lg:col-span-7 space-y-5">
+          <div>
+            <p class="text-[10px] uppercase tracking-[0.2em] text-sage font-semibold">Bespoke Focus Mode</p>
+            <h1 id="atelier-focused-title" class="font-serif text-3xl sm:text-4xl text-ink mt-1">THE SAGE SUNSET BIAS MIDI</h1>
+            <p id="atelier-focused-notes" class="text-sm text-muted mt-2 leading-relaxed"></p>
+          </div>
+          <div class="flex flex-wrap gap-2.5">
+            <button type="button" onclick="randomizeDesign()" class="px-5 py-2.5 rounded-full bg-cream border border-taupe hover:border-ink text-xs font-medium">
+              ✦ Randomize Silhouette
+            </button>
+            <button type="button" onclick="switchView('tryon')" class="px-5 py-2.5 rounded-full bg-sage hover:bg-sageDark text-white text-xs font-medium">
+              Open in Virtual Try-On →
+            </button>
+            <button type="button" onclick="saveCurrentDesign()" class="px-5 py-2.5 rounded-full border border-ink text-ink hover:bg-cream text-xs font-medium">
+              Save to Lookbook
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: STYLE QUIZ ==================== -->
+    <section id="view-quiz" class="hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-7 bg-card rounded-2xl border border-taupe p-6 sm:p-8 space-y-6">
+          <div>
+            <p class="text-[10px] uppercase tracking-[0.2em] text-sage font-semibold">Interactive Recommender</p>
+            <h1 class="font-serif text-3xl text-ink mt-1">Style Quiz</h1>
+            <p class="text-sm text-muted mt-1">Select your occasion, preferred silhouette, and vibe to generate a bespoke dress recommendation.</p>
+          </div>
+          <div id="quiz-controls" class="space-y-6"></div>
+        </div>
+        <div id="quiz-result" class="lg:col-span-5 bg-card rounded-2xl border border-taupe p-6 sm:p-8 space-y-5 shadow-[0_2px_12px_rgba(44,42,40,0.03)]"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: TRENDING DRESSES ==================== -->
+    <section id="view-trending" class="hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-taupe pb-5">
+        <div>
+          <p class="text-[10px] uppercase tracking-[0.2em] text-sage font-semibold">Live Fashion Intelligence</p>
+          <h1 class="font-serif text-3xl sm:text-4xl text-ink mt-1">Trending Dresses</h1>
+          <p class="text-sm text-muted mt-1">Search the web for the latest trending dress silhouettes, fabrics, and colors—ordered chronologically.</p>
+        </div>
+        <form id="trending-search-form" class="flex flex-wrap sm:flex-nowrap gap-2 w-full md:w-auto">
+          <input id="trending-query-input" type="text" value="trending dresses winter 2026 resort 2027" placeholder="Search dress trends..." class="flex-1 md:w-80 px-3.5 py-2 rounded-full bg-card border border-taupe text-xs text-ink placeholder:text-muted focus:outline-none focus:border-sage" />
+          <button id="trending-search-btn" type="submit" class="px-5 py-2 rounded-full bg-sage hover:bg-sageDark text-white text-xs font-medium whitespace-nowrap transition-colors shadow-sm">
+            Search Web
+          </button>
+        </form>
+      </div>
+      <div id="trending-status" class="text-xs text-muted flex items-center gap-2"></div>
+      <div id="trending-results" class="space-y-4"></div>
+      <div id="trending-sources-wrap" class="hidden pt-4 border-t border-taupe/70 space-y-2">
+        <p class="text-[10px] uppercase tracking-[0.14em] font-semibold text-ink">Sources from Web Search</p>
+        <div id="trending-sources" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== SAVED IDEAS SLIDE-OUT DRAWER ==================== -->
+  <div id="saved-drawer-backdrop" class="fixed inset-0 z-50 bg-ink/35 backdrop-blur-[2px] hidden justify-end">
+    <aside class="w-full max-w-md bg-card h-full border-l border-taupe flex flex-col justify-between shadow-2xl">
+      <div class="p-6 border-b border-taupe flex items-center justify-between">
+        <div>
+          <p class="text-[10px] uppercase tracking-[0.2em] text-sage font-semibold">My Studio Archive</p>
+          <h3 class="font-serif text-2xl text-ink">Saved Ideas</h3>
+        </div>
+        <button type="button" onclick="closeSavedDrawer()" class="w-9 h-9 rounded-full border border-taupe hover:border-ink text-sm">✕</button>
+      </div>
+
+      <div id="saved-drawer-list" class="flex-1 overflow-y-auto custom-scroll p-6 space-y-3"></div>
+
+      <div class="p-5 bg-cream border-t border-taupe space-y-2.5">
+        <p class="text-[10px] uppercase tracking-[0.14em] font-semibold text-ink">Send My Saved Edit</p>
+        <form id="drawer-email-form" class="flex gap-1.5">
+          <input id="drawer-email-input" type="email" required placeholder="Enter email..." class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-card border border-taupe text-xs text-ink placeholder:text-muted focus:outline-none focus:border-sage" />
+          <button type="submit" class="px-3.5 py-2 rounded-lg bg-sage hover:bg-sageDark text-white text-[11px] font-medium whitespace-nowrap transition-colors">
+            Send Edit
+          </button>
+        </form>
+        <p id="drawer-email-status" class="text-[11px] text-sage min-h-[16px]"></p>
+        <p class="text-[10px] text-muted text-center">Saved creations are stored locally in your browser.</p>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==================== EDITORIAL FOOTER ==================== -->
+  <footer class="mt-8 border-t border-taupe bg-cream">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col items-center text-center gap-3">
+      <div class="font-serif text-sm tracking-[0.18em] text-ink uppercase">DRAPE &amp; LINE</div>
+      <nav class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2" aria-label="Footer navigation">
+        <button type="button" onclick="openInfoModal('about')" class="text-xs text-muted hover:text-sage hover:underline transition-colors">About</button>
+        <button type="button" onclick="openInfoModal('contact')" class="text-xs text-muted hover:text-sage hover:underline transition-colors">Contact</button>
+        <button type="button" onclick="openInfoModal('disclosure')" class="text-xs text-muted hover:text-sage hover:underline transition-colors">Affiliate Disclosure</button>
+        <button type="button" onclick="openInfoModal('privacy')" class="text-xs text-muted hover:text-sage hover:underline transition-colors">Privacy Policy</button>
+        <button type="button" onclick="openInfoModal('terms')" class="text-xs text-muted hover:text-sage hover:underline transition-colors">Terms</button>
+      </nav>
+      <p class="text-[11px] text-muted/80">&copy; 2026 DRAPE &amp; LINE. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <!-- ==================== SHARED INFO & LEGAL MODAL ==================== -->
+  <div id="info-modal" class="fixed inset-0 z-[55] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="info-modal-title" hidden>
+    <div class="absolute inset-0 bg-ink/45 backdrop-blur-[2px]" onclick="closeInfoModal()"></div>
+    <div class="relative w-full max-w-xl max-h-[82vh] overflow-y-auto custom-scroll rounded-2xl bg-card border border-taupe p-6 sm:p-8 shadow-2xl">
+      <button type="button" onclick="closeInfoModal()" aria-label="Close modal" class="absolute top-4 right-4 w-8 h-8 rounded-full border border-taupe hover:border-ink text-muted hover:text-ink flex items-center justify-center transition-colors">
+        ✕
+      </button>
+      <h2 id="info-modal-title" class="font-serif text-2xl text-ink pr-8 mb-4"></h2>
+      <div id="info-modal-body" class="space-y-3 text-sm leading-relaxed text-muted"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[60] px-4 py-2.5 rounded-full bg-ink text-cream text-xs shadow-lg opacity-0 translate-y-2 pointer-events-none transition-all duration-200">
+    Updated
+  </div>
+
+  <script>
+    const NECKLINES = [
+      { id: 'sweetheart', label: 'Sweetheart', short: 'Sweetheart' },
+      { id: 'square', label: 'Square', short: 'Square' },
+      { id: 'vneck', label: 'V-Neck', short: 'V-Neck' },
+      { id: 'halter', label: 'Halter', short: 'Halter' },
+      { id: 'oneshoulder', label: 'One-Shoulder', short: '1-Shoulder' }
+    ];
+
+    const SLEEVES = [
+      { id: 'puff', label: 'Puff & Gathered', short: 'Puff' },
+      { id: 'offshoulder', label: 'Off-Shoulder', short: 'Off-Shldr' },
+      { id: 'flutter', label: 'Flutter', short: 'Flutter' },
+      { id: 'sleeveless', label: 'Sleeveless', short: 'Sleeveless' },
+      { id: 'long', label: 'Long Fitted', short: 'Long Fit' }
+    ];
+
+    const SKIRTS = [
+      { id: 'bias', label: 'Bias-Cut Midi', short: 'Bias Midi' },
+      { id: 'column', label: 'Column Slit', short: 'Column' },
+      { id: 'tiered', label: 'Tiered Maxi', short: 'Tiered' },
+      { id: 'aline', label: 'A-Line', short: 'A-Line' },
+      { id: 'pleated', label: 'Pleated Mini', short: 'Pleated' }
+    ];
+
+    const FABRICS = [
+      { id: 'satin', label: 'Heavy Silk Satin', short: 'Silk Satin', cls: 'swatch-satin', spec: '100% Mulberry Silk Satin • 19mm weight • Natural luster' },
+      { id: 'linen', label: 'Crisp Linen', short: 'Crisp Linen', cls: 'swatch-linen', spec: '100% European Flax Linen • Breathable matte weave' },
+      { id: 'floral', label: 'Botanical Floral', short: 'Floral', cls: 'swatch-floral', spec: 'Printed Silk-Cotton Voile • Lightweight botanical drape' },
+      { id: 'polka', label: 'Polka Dot', short: 'Polka Dot', cls: 'swatch-polka', spec: 'Micro-Dot Crepe de Chine • Fluid retro movement' },
+      { id: 'velvet', label: 'Velvet', short: 'Velvet', cls: 'swatch-velvet', spec: 'Plush Silk-Blend Velvet • Deep light-absorbing pile' }
+    ];
+
+    const COLORS = [
+      { name: 'Olive Sage', hex: '#4F6D52' },
+      { name: 'Terracotta Rose', hex: '#B56E5D' },
+      { name: 'Ochre Gold', hex: '#C69B4B' },
+      { name: 'Deep Navy', hex: '#2B3A4A' },
+      { name: 'Soft Blush', hex: '#D8B4A6' }
+    ];
+
+    const PRESET_LOOKS = [
+      {
+        id: 'preset-tiered-linen',
+        title: 'The Tiered Linen Daydress',
+        category: 'Resort',
+        config: { neckline: 'sweetheart', sleeve: 'puff', skirt: 'tiered', fabric: 'linen', colorHex: '#B56E5D', colorName: 'Terracotta Rose' }
+      },
+      {
+        id: 'preset-halter-column',
+        title: 'The Halter Column Gown',
+        category: 'Evening',
+        config: { neckline: 'halter', sleeve: 'sleeveless', skirt: 'column', fabric: 'satin', colorHex: '#2B3A4A', colorName: 'Deep Navy' }
+      },
+      {
+        id: 'preset-square-floral',
+        title: 'The Square-Neck Botanical Midi',
+        category: 'Daywear',
+        config: { neckline: 'square', sleeve: 'flutter', skirt: 'aline', fabric: 'floral', colorHex: '#D8B4A6', colorName: 'Soft Blush' }
+      },
+      {
+        id: 'preset-flutter-cocktail',
+        title: 'The Flutter-Sleeve Cocktail',
+        category: 'Evening',
+        config: { neckline: 'vneck', sleeve: 'flutter', skirt: 'bias', fabric: 'satin', colorHex: '#C69B4B', colorName: 'Ochre Gold' }
+      }
+    ];
+
+    const LOOKBOOK_EXTRAS = [
+      {
+        id: 'lb-sage-bias',
+        title: 'The Sage Sunset Bias Midi',
+        category: 'Evening',
+        config: { neckline: 'sweetheart', sleeve: 'sleeveless', skirt: 'bias', fabric: 'satin', colorHex: '#4F6D52', colorName: 'Olive Sage' }
+      },
+      {
+        id: 'lb-velvet-oneshoulder',
+        title: 'The Midnight One-Shoulder Column',
+        category: 'Evening',
+        config: { neckline: 'oneshoulder', sleeve: 'long', skirt: 'column', fabric: 'velvet', colorHex: '#2B3A4A', colorName: 'Deep Navy' }
+      }
+    ];
+
+    let design = {
+      neckline: 'sweetheart',
+      sleeve: 'sleeveless',
+      skirt: 'bias',
+      fabric: 'satin',
+      colorHex: '#4F6D52',
+      colorName: 'Olive Sage'
+    };
+
+    let fit = { x: 0, y: 0, scale: 100, width: 100, rotate: 0, opacity: 98 };
+    let uploadedPhotoUrl = null;
+    let uploadedPhotoName = '';
+    let activeView = 'tryon';
+    let lookbookFilter = 'All';
+    let savedLooks = JSON.parse(localStorage.getItem('drapeLineSaved') || '[]');
+    let trendingLoaded = false;
+
+    const quizState = {
+      occasion: 'Summer Wedding',
+      silhouette: 'Bias-Cut Midi',
+      vibe: 'Romantic'
+    };
+
+    function miniIconSVG(type, id) {
+      if (type === 'neckline') {
+        const paths = {
+          sweetheart: '<path d="M8 6v4c0 2 2 3 4 4 2-1 4-2 4-4V6"/><path d="M6 10c2 2 4 3 6 4 2-1 4-2 6-4v8H6z"/>',
+          square: '<path d="M7 6v12h10V6"/><path d="M7 10h10"/>',
+          vneck: '<path d="M7 6v12h10V6"/><path d="M7 6l5 7 5-7"/>',
+          halter: '<path d="M9 5l3 2 3-2"/><path d="M9 5L6 18h12L15 5"/>',
+          oneshoulder: '<path d="M6 6h4l8 6v6H6z"/>'
+        };
+        return `<svg class="w-5 h-5 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">${paths[id]}</svg>`;
+      }
+      if (type === 'sleeve') {
+        const paths = {
+          puff: '<path d="M8 7h8v11H8z"/><path d="M8 7C4 7 4 13 8 13"/><path d="M16 7c4 0 4 6 0 6"/>',
+          offshoulder: '<path d="M7 10h10v8H7z"/><path d="M4 11c2-2 14-2 16 0"/>',
+          flutter: '<path d="M8 7h8v11H8z"/><path d="M8 7L4 12l4 1"/><path d="M16 7l4 5-4 1"/>',
+          sleeveless: '<path d="M8 6h8v12H8z"/>',
+          long: '<path d="M8 6h8v12H8z"/><path d="M8 6L4 17h3l1-6"/><path d="M16 6l4 11h-3l-1-6"/>'
+        };
+        return `<svg class="w-5 h-5 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">${paths[id]}</svg>`;
+      }
+      const skirtPaths = {
+        bias: '<path d="M9 5h6l3 14c-4 1.5-8 1.5-12 0z"/>',
+        column: '<path d="M9 5h6l1 14H8z"/><path d="M13 13v6"/>',
+        tiered: '<path d="M9 5h6l4 14H5z"/><path d="M7.5 10h9"/><path d="M6.2 14.5h11.6"/>',
+        aline: '<path d="M9 5h6l5 14H4z"/>',
+        pleated: '<path d="M8 6h8l3 11H5z"/><path d="M10 6l-1 11M12 6v11M14 6l1 11"/>'
+      };
+      return `<svg class="w-5 h-5 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">${skirtPaths[id]}</svg>`;
+    }
+
+    function renderDressSVG(cfg, uid = 'main') {
+      const c = cfg.colorHex;
+      const pid = `pat-${uid}`;
+
+      let patternDef = '';
+      let overlayFill = c;
+      if (cfg.fabric === 'satin') {
+        patternDef = `<linearGradient id="${pid}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${c}" />
+          <stop offset="35%" stop-color="#FFFFFF" stop-opacity="0.24" />
+          <stop offset="60%" stop-color="${c}" />
+          <stop offset="85%" stop-color="#000000" stop-opacity="0.2" />
+          <stop offset="100%" stop-color="${c}" />
+        </linearGradient>`;
+        overlayFill = `url(#${pid})`;
+      } else if (cfg.fabric === 'linen') {
+        patternDef = `<pattern id="${pid}" width="6" height="6" patternUnits="userSpaceOnUse">
+          <rect width="6" height="6" fill="${c}" />
+          <path d="M0 3h6M3 0v6" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="0.6" />
+        </pattern>`;
+        overlayFill = `url(#${pid})`;
+      } else if (cfg.fabric === 'floral') {
+        patternDef = `<pattern id="${pid}" width="26" height="26" patternUnits="userSpaceOnUse">
+          <rect width="26" height="26" fill="${c}" />
+          <circle cx="7" cy="8" r="3" fill="#FAF6EE" opacity="0.8" />
+          <circle cx="7" cy="8" r="1.2" fill="#C69B4B" />
+          <circle cx="19" cy="18" r="2.6" fill="#B56E5D" opacity="0.78" />
+          <circle cx="20" cy="7" r="1.8" fill="#4F6D52" opacity="0.7" />
+        </pattern>`;
+        overlayFill = `url(#${pid})`;
+      } else if (cfg.fabric === 'polka') {
+        patternDef = `<pattern id="${pid}" width="14" height="14" patternUnits="userSpaceOnUse">
+          <rect width="14" height="14" fill="${c}" />
+          <circle cx="7" cy="7" r="1.8" fill="#FAF8F5" opacity="0.82" />
+        </pattern>`;
+        overlayFill = `url(#${pid})`;
+      } else if (cfg.fabric === 'velvet') {
+        patternDef = `<radialGradient id="${pid}" cx="35%" cy="30%" r="75%">
+          <stop offset="0%" stop-color="${c}" />
+          <stop offset="65%" stop-color="${c}" />
+          <stop offset="100%" stop-color="#140D0E" />
+        </radialGradient>`;
+        overlayFill = `url(#${pid})`;
+      }
+
+      let sleeveSVG = '';
+      if (cfg.sleeve === 'puff') {
+        sleeveSVG = `<ellipse cx="66" cy="58" rx="16" ry="18" fill="${c}" stroke="#2C2A28" stroke-width="1.2" />
+                     <ellipse cx="154" cy="58" rx="16" ry="18" fill="${c}" stroke="#2C2A28" stroke-width="1.2" />`;
+      } else if (cfg.sleeve === 'offshoulder') {
+        sleeveSVG = `<path d="M50 66 Q110 82 170 66 L166 80 Q110 92 54 80 Z" fill="${c}" stroke="#2C2A28" stroke-width="1.2" />`;
+      } else if (cfg.sleeve === 'flutter') {
+        sleeveSVG = `<path d="M78 46 L48 76 Q66 86 78 72 Z" fill="${c}" stroke="#2C2A28" stroke-width="1.2" />
+                     <path d="M142 46 L172 76 Q154 86 142 72 Z" fill="${c}" stroke="#2C2A28" stroke-width="1.2" />`;
+      } else if (cfg.sleeve === 'long') {
+        sleeveSVG = `<path d="M78 48 L48 160 L64 162 L84 82 Z" fill="${c}" stroke="#2C2A28" stroke-width="1.2" />
+                     <path d="M142 48 L172 160 L156 162 L136 82 Z" fill="${c}" stroke="#2C2A28" stroke-width="1.2" />`;
+      }
+
+      let bodicePath = '';
+      if (cfg.neckline === 'sweetheart') {
+        bodicePath = 'M82 40 L84 62 Q97 50 110 66 Q123 50 136 62 L138 40 L144 40 L140 120 L80 120 L76 40 Z';
+      } else if (cfg.neckline === 'square') {
+        bodicePath = 'M78 40 H90 V68 H130 V40 H142 L140 120 H80 Z';
+      } else if (cfg.neckline === 'vneck') {
+        bodicePath = 'M78 40 H90 L110 88 L130 40 H142 L140 120 H80 Z';
+      } else if (cfg.neckline === 'halter') {
+        bodicePath = 'M98 32 H122 L140 120 H80 Z';
+      } else {
+        bodicePath = 'M78 42 H94 L142 74 L140 120 H80 Z';
+      }
+
+      let skirtPath = '';
+      let skirtDetail = '';
+      if (cfg.skirt === 'bias') {
+        skirtPath = 'M80 120 H140 L166 290 Q110 302 54 290 Z';
+        skirtDetail = '<path d="M100 124 Q106 210 92 292" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5" /><path d="M126 124 Q118 205 138 292" fill="none" stroke="#000000" stroke-opacity="0.16" stroke-width="1.5" />';
+      } else if (cfg.skirt === 'column') {
+        skirtPath = 'M80 120 H140 L148 310 H72 Z';
+        skirtDetail = '<path d="M128 212 L132 310" stroke="#FAF8F5" stroke-width="2" opacity="0.85" />';
+      } else if (cfg.skirt === 'tiered') {
+        skirtPath = 'M80 120 H140 L178 308 Q110 318 42 308 Z';
+        skirtDetail = '<path d="M68 182 Q110 190 152 182" fill="none" stroke="#2C2A28" stroke-opacity="0.35" stroke-width="1.2" /><path d="M55 245 Q110 255 165 245" fill="none" stroke="#2C2A28" stroke-opacity="0.35" stroke-width="1.2" />';
+      } else if (cfg.skirt === 'aline') {
+        skirtPath = 'M80 120 H140 L182 288 Q110 300 38 288 Z';
+      } else {
+        skirtPath = 'M80 120 H140 L174 232 Q110 242 46 232 Z';
+        skirtDetail = '<path d="M96 122 L80 234M110 122 L110 236M124 122 L140 234" stroke="#2C2A28" stroke-opacity="0.25" stroke-width="1.1" />';
+      }
+
+      return `
+        <svg viewBox="0 0 220 330" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <defs>${patternDef}</defs>
+          ${sleeveSVG}
+          <path d="${bodicePath}" fill="${overlayFill}" stroke="#2C2A28" stroke-width="1.35" stroke-linejoin="round" />
+          <path d="${skirtPath}" fill="${overlayFill}" stroke="#2C2A28" stroke-width="1.35" stroke-linejoin="round" />
+          ${skirtDetail}
+          <path d="M80 120 Q110 128 140 120" fill="none" stroke="#2C2A28" stroke-opacity="0.45" stroke-width="1.4" />
+        </svg>
+      `;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => {
+        el.classList.remove('opacity-100', 'translate-y-0');
+        el.classList.add('opacity-0', 'translate-y-2');
+      }, 2200);
+    }
+
+    function getMeta(arr, id) {
+      return arr.find(x => x.id === id) || arr[0];
+    }
+
+    function buildConceptInfo(cfg) {
+      const neck = getMeta(NECKLINES, cfg.neckline);
+      const slv = getMeta(SLEEVES, cfg.sleeve);
+      const skt = getMeta(SKIRTS, cfg.skirt);
+      const fab = getMeta(FABRICS, cfg.fabric);
+
+      let title = `THE ${cfg.colorName.split(' ')[0].toUpperCase()} ${neck.short.toUpperCase()} ${skt.short.toUpperCase()}`;
+      if (cfg.neckline === 'sweetheart' && cfg.skirt === 'bias' && cfg.colorHex.toLowerCase() === '#4f6d52') {
+        title = 'THE SAGE SUNSET BIAS MIDI';
+      }
+
+      const notes = `An effortless, draped silhouette pairing a ${neck.label.toLowerCase()} neckline and ${slv.label.toLowerCase()} shoulders with a fluid ${skt.label.toLowerCase()} cut in ${fab.label.toLowerCase()}.`;
+      const recs = cfg.skirt === 'tiered' || cfg.fabric === 'linen'
+        ? 'Pair with woven leather slides, sculptural gold hoops, and a raffia crossbody.'
+        : 'Pair with strappy gold mules, delicate pearl drop earrings, and a woven clutch.';
+
+      return { title, notes, recs, fabSpec: fab.spec, neckLabel: neck.label, sktLabel: skt.label, fabLabel: fab.short };
+    }
+
+    function applyTransform() {
+      const overlay = document.getElementById('tryon-overlay');
+      if (overlay) {
+        overlay.style.transform = `translate(calc(-50% + ${fit.x}px), calc(-44% + ${fit.y}px)) scale(${(fit.scale / 100) * (fit.width / 100)}, ${fit.scale / 100}) rotate(${fit.rotate}deg)`;
+        overlay.style.opacity = fit.opacity / 100;
+      }
+      document.getElementById('val-scale').textContent = `${fit.scale}%`;
+      document.getElementById('val-width').textContent = `${fit.width}%`;
+      document.getElementById('val-rotate').textContent = `${fit.rotate}°`;
+      document.getElementById('val-opacity').textContent = `${fit.opacity}%`;
+    }
+
+    function updateAll() {
+      renderSelectorGrids();
+
+      const neck = getMeta(NECKLINES, design.neckline);
+      const slv = getMeta(SLEEVES, design.sleeve);
+      const skt = getMeta(SKIRTS, design.skirt);
+      const fab = getMeta(FABRICS, design.fabric);
+
+      document.getElementById('label-neckline').textContent = neck.label;
+      document.getElementById('label-sleeve').textContent = slv.label;
+      document.getElementById('label-skirt').textContent = skt.label;
+      document.getElementById('label-fabric').textContent = fab.label;
+      document.getElementById('label-color-meta').textContent = `${design.colorName} • ${design.colorHex.toUpperCase()}`;
+
+      document.getElementById('tryon-dress-svg').innerHTML = renderDressSVG(design, 'tryon-main');
+      document.getElementById('atelier-focused-svg').innerHTML = renderDressSVG(design, 'atelier-focus');
+
+      document.getElementById('callout-neckline').firstElementChild.textContent = `${neck.label} Neckline`;
+      document.getElementById('callout-skirt').firstElementChild.textContent = `${skt.label} • ${fab.short}`;
+
+      const info = buildConceptInfo(design);
+      document.getElementById('concept-title').textContent = info.title;
+      document.getElementById('concept-notes').textContent = info.notes;
+      document.getElementById('concept-recs').textContent = info.recs;
+      document.getElementById('concept-fabric').textContent = info.fabSpec;
+
+      document.getElementById('atelier-focused-title').textContent = info.title;
+      document.getElementById('atelier-focused-notes').textContent = info.notes;
+      document.getElementById('atelier-focused-caption').textContent = `${neck.label} • ${slv.label} • ${skt.label} • ${fab.short}`;
+
+      updateAffiliateCards(info);
+      applyTransform();
+    }
+
+    function randomizeDesign() {
+      const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+      const n = pick(NECKLINES), s = pick(SLEEVES), k = pick(SKIRTS), f = pick(FABRICS), c = pick(COLORS);
+      design = { neckline: n.id, sleeve: s.id, skirt: k.id, fabric: f.id, colorHex: c.hex, colorName: c.name };
+      document.getElementById('custom-hex-input').value = c.hex;
+      updateAll();
+      showToast('Generated a fresh silhouette!');
+    }
+
+    document.getElementById('btn-randomize').addEventListener('click', randomizeDesign);
+    document.getElementById('custom-hex-input').addEventListener('input', e => {
+      design.colorHex = e.target.value;
+      design.colorName = 'Custom';
+      updateAll();
+    });
+
+    function renderSelectorGrids() {
+      const renderGrid = (containerId, type, items, activeId) => {
+        const el = document.getElementById(containerId);
+        el.innerHTML = items.map(item => {
+          const active = item.id === activeId;
+          return `
+            <button type="button" data-type="${type}" data-id="${item.id}" class="p-1.5 rounded-xl border text-center transition-all flex flex-col items-center gap-1 ${
+              active
+                ? 'border-sage bg-sageSoft/70 text-ink shadow-sm ring-1 ring-sage'
+                : 'border-taupe bg-cream/60 text-muted hover:border-ink hover:text-ink'
+            }">
+              ${miniIconSVG(type, item.id)}
+              <span class="text-[9px] leading-tight font-medium truncate w-full">${item.short}</span>
+            </button>
+          `;
+        }).join('');
+
+        el.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            design[type] = btn.dataset.id;
+            updateAll();
+          });
+        });
+      };
+
+      renderGrid('grid-neckline', 'neckline', NECKLINES, design.neckline);
+      renderGrid('grid-sleeve', 'sleeve', SLEEVES, design.sleeve);
+      renderGrid('grid-skirt', 'skirt', SKIRTS, design.skirt);
+
+      const fabEl = document.getElementById('grid-fabric');
+      fabEl.innerHTML = FABRICS.map(f => {
+        const active = f.id === design.fabric;
+        return `
+          <button type="button" data-fab="${f.id}" class="flex flex-col items-center gap-1 group">
+            <span class="w-full aspect-square rounded-lg border transition-all ${f.cls} ${
+              active ? 'ring-2 ring-sage ring-offset-1 border-sage' : 'border-taupe group-hover:border-ink'
+            }"></span>
+            <span class="text-[9px] leading-tight font-medium truncate w-full ${active ? 'text-ink' : 'text-muted'}">${f.short}</span>
+          </button>
+        `;
+      }).join('');
+      fabEl.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          design.fabric = btn.dataset.fab;
+          updateAll();
+        });
+      });
+
+      const colEl = document.getElementById('grid-colors');
+      colEl.innerHTML = COLORS.map(c => {
+        const active = c.hex.toLowerCase() === design.colorHex.toLowerCase();
+        return `
+          <button type="button" title="${c.name}" data-hex="${c.hex}" data-name="${c.name}" class="w-7 h-7 rounded-full border transition-transform ${
+            active ? 'ring-2 ring-sage ring-offset-2 scale-105 border-white' : 'border-ink/20 hover:scale-105'
+          }" style="background-color: ${c.hex};"></button>
+        `;
+      }).join('');
+      colEl.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          design.colorHex = btn.dataset.hex;
+          design.colorName = btn.dataset.name;
+          document.getElementById('custom-hex-input').value = btn.dataset.hex;
+          updateAll();
+        });
+      });
+    }
+
+    function updateAffiliateCards(info) {
+      const container = document.getElementById('affiliate-cards');
+      const query = `${design.colorName !== 'Custom' ? design.colorName + ' ' : ''}${info.neckLabel} ${info.fabLabel} ${info.sktLabel} dress`.trim();
+      container.innerHTML = `
+        <div class="px-3 py-2 rounded-lg bg-cream/70 border border-taupe text-[10px] text-muted leading-snug">
+          <span class="uppercase tracking-[0.1em] font-semibold text-ink block mb-0.5">Search Query</span>
+          <span class="text-ink">"${query}"</span>
+        </div>
+      `;
+      syncRetailerLink(query);
+    }
+
+    const RETAILER_SEARCH_URLS = {
+      amazon: q => `https://www.amazon.ca/s?k=${encodeURIComponent(q)}`,
+      reformation: q => `https://www.thereformation.com/search?q=${encodeURIComponent(q)}`,
+      nordstrom: q => `https://www.nordstrom.com/sr?keyword=${encodeURIComponent(q)}`,
+      aritzia: q => `https://www.aritzia.com/en/search?q=${encodeURIComponent(q)}`,
+      lulus: q => `https://www.lulus.com/searchresults?q=${encodeURIComponent(q)}`,
+      anthropologie: q => `https://www.anthropologie.com/search?q=${encodeURIComponent(q)}`,
+      revolve: q => `https://www.revolve.com/r/Search.jsp?search=${encodeURIComponent(q)}`,
+      azazie: q => `https://www.azazie.com/all/search?q=${encodeURIComponent(q)}`,
+      simons: q => `https://www.simons.ca/en/search--search?q=${encodeURIComponent(q)}`
+    };
+
+    function getRetailerSearchUrl(customQuery = '') {
+      const selectEl = document.getElementById('retailer-select');
+      const storeKey = selectEl.value;
+      const info = buildConceptInfo(design);
+      const query = customQuery || `${design.colorName !== 'Custom' ? design.colorName + ' ' : ''}${info.neckLabel} ${info.fabLabel} ${info.sktLabel} dress`.trim();
+      const builder = RETAILER_SEARCH_URLS[storeKey] || RETAILER_SEARCH_URLS.amazon;
+      return { storeKey, storeName: selectEl.selectedOptions[0].text, query, url: builder(query) };
+    }
+
+    function syncRetailerLink(customQuery = '') {
+      const linkEl = document.getElementById('btn-search-retailer');
+      if (!linkEl) return;
+      const { url } = getRetailerSearchUrl(customQuery);
+      linkEl.href = url;
+    }
+
+    const retailerLinkEl = document.getElementById('btn-search-retailer');
+    document.getElementById('retailer-select').addEventListener('change', () => syncRetailerLink());
+
+    retailerLinkEl.addEventListener('click', () => {
+      const { storeKey, storeName, query, url } = getRetailerSearchUrl();
+      retailerLinkEl.href = url;
+
+      if (typeof window.gtag === 'function') {
+        window.gtag('event', 'affiliate_store_click', { store: storeKey, store_name: storeName, query });
+      }
+      if (typeof window.plausible === 'function') {
+        window.plausible('Store Click', { props: { store: storeKey } });
+      }
+      if (navigator.sendBeacon) {
+        const payload = JSON.stringify({ store: storeKey, storeName, query, design, ts: Date.now() });
+        navigator.sendBeacon('/api/track-click', new Blob([payload], { type: 'application/json' }));
+      }
+
+      showToast(`Searching ${storeName} for "${query}"`);
+    });
+
+    function renderStoreClickStats(lastStoreKey = '') {
+      const el = document.getElementById('retailer-click-stats');
+      if (!el) return;
+      const stats = JSON.parse(localStorage.getItem('drapeLineStoreClicks') || '{}');
+      const entries = Object.entries(stats).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      if (!entries.length) {
+        el.textContent = '';
+        return;
+      }
+      const summary = entries.map(([k, v]) => `${k} (${v})`).join(' • ');
+      el.textContent = lastStoreKey
+        ? `Clicks (${lastStoreKey}: ${stats[lastStoreKey]}) • Top: ${summary}`
+        : `Top clicks: ${summary}`;
+    }
+
+    // Sliders & Reset Fit
+    document.getElementById('slider-scale').addEventListener('input', e => { fit.scale = +e.target.value; applyTransform(); });
+    document.getElementById('slider-width').addEventListener('input', e => { fit.width = +e.target.value; applyTransform(); });
+    document.getElementById('slider-rotate').addEventListener('input', e => { fit.rotate = +e.target.value; applyTransform(); });
+    document.getElementById('slider-opacity').addEventListener('input', e => { fit.opacity = +e.target.value; applyTransform(); });
+
+    document.getElementById('btn-reset-fit').addEventListener('click', () => {
+      fit = { x: 0, y: 0, scale: 100, width: 100, rotate: 0, opacity: 98 };
+      document.getElementById('slider-scale').value = 100;
+      document.getElementById('slider-width').value = 100;
+      document.getElementById('slider-rotate').value = 0;
+      document.getElementById('slider-opacity').value = 98;
+      applyTransform();
+      showToast('Reset dress fit');
+    });
+
+    // Drag Overlay
+    const overlayEl = document.getElementById('tryon-overlay');
+    let dragging = false, startX = 0, startY = 0, origX = 0, origY = 0;
+
+    function beginDrag(cx, cy) {
+      dragging = true;
+      startX = cx;
+      startY = cy;
+      origX = fit.x;
+      origY = fit.y;
+    }
+    function duringDrag(cx, cy) {
+      if (!dragging) return;
+      fit.x = origX + (cx - startX);
+      fit.y = origY + (cy - startY);
+      applyTransform();
+    }
+    function endDrag() { dragging = false; }
+
+    overlayEl.addEventListener('mousedown', e => { e.preventDefault(); beginDrag(e.clientX, e.clientY); });
+    window.addEventListener('mousemove', e => duringDrag(e.clientX, e.clientY));
+    window.addEventListener('mouseup', endDrag);
+
+    overlayEl.addEventListener('touchstart', e => {
+      if (e.touches.length === 1) beginDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    window.addEventListener('touchmove', e => {
+      if (dragging && e.touches.length === 1) duringDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    window.addEventListener('touchend', endDrag);
+
+    // Local Photo Upload
+    const photoInput = document.getElementById('global-photo-input');
+    document.getElementById('header-upload-btn').addEventListener('click', () => photoInput.click());
+    document.getElementById('btn-change-photo').addEventListener('click', () => photoInput.click());
+
+    photoInput.addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        uploadedPhotoUrl = ev.target.result;
+        uploadedPhotoName = file.name;
+        const img = document.getElementById('uploaded-photo-img');
+        img.src = uploadedPhotoUrl;
+        img.classList.remove('hidden');
+        document.getElementById('default-model-bg').classList.add('hidden');
+        document.getElementById('photo-status-text').textContent = `ACTIVE • UPLOADED PHOTO: ${uploadedPhotoName}`;
+        switchView('tryon');
+        showToast(`Loaded ${uploadedPhotoName} locally`);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Snapshot Export
+    document.getElementById('btn-snapshot').addEventListener('click', async () => {
+      const stage = document.getElementById('tryon-stage');
+      const rect = stage.getBoundingClientRect();
+      const W = 800, H = 1000;
+      const sx = W / rect.width, sy = H / rect.height;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#EAE4DA';
+      ctx.fillRect(0, 0, W, H);
+
+      const loadImg = src => new Promise((res, rej) => {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = rej;
+        im.src = src;
+      });
+
+      try {
+        if (uploadedPhotoUrl) {
+          const bg = await loadImg(uploadedPhotoUrl);
+          const ir = bg.width / bg.height, cr = W / H;
+          let dw = W, dh = H, dx = 0, dy = 0;
+          if (ir > cr) { dh = W / ir; dy = (H - dh) / 2; }
+          else { dw = H * ir; dx = (W - dw) / 2; }
+          ctx.drawImage(bg, dx, dy, dw, dh);
+        } else {
+          const modelSvg = document.getElementById('default-model-bg').innerHTML;
+          const b = new Blob([modelSvg], { type: 'image/svg+xml;charset=utf-8' });
+          const u = URL.createObjectURL(b);
+          const bg = await loadImg(u);
+          ctx.drawImage(bg, 0, 0, W, H);
+          URL.revokeObjectURL(u);
+        }
+
+        const dressStr = renderDressSVG(design, 'export');
+        const db = new Blob([dressStr], { type: 'image/svg+xml;charset=utf-8' });
+        const du = URL.createObjectURL(db);
+        const dressImg = await loadImg(du);
+
+        const drawW = (rect.width * 0.44) * sx;
+        const drawH = drawW * (330 / 220);
+        const cx = W / 2 + fit.x * sx;
+        const cy = H * 0.56 + fit.y * sy;
+
+        ctx.save();
+        ctx.globalAlpha = fit.opacity / 100;
+        ctx.translate(cx, cy);
+        ctx.rotate((fit.rotate * Math.PI) / 180);
+        ctx.scale((fit.scale / 100) * (fit.width / 100), fit.scale / 100);
+        ctx.drawImage(dressImg, -drawW / 2, -drawH / 2, drawW, drawH);
+        ctx.restore();
+        URL.revokeObjectURL(du);
+
+        const link = document.createElement('a');
+        link.download = 'drape-and-line-tryon.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('Snapshot downloaded!');
+      } catch (err) {
+        showToast('Could not export snapshot');
+      }
+    });
+
+    // Saved Drawer
+    function updateSavedCounts() {
+      const count = savedLooks.length;
+      const h = document.getElementById('header-saved-count');
+      const m = document.getElementById('mobile-saved-count');
+      if (h) h.textContent = count;
+      if (m) m.textContent = count;
+    }
+
+    function renderSavedDrawer() {
+      const list = document.getElementById('saved-drawer-list');
+      if (!savedLooks.length) {
+        list.innerHTML = `<div class="p-6 rounded-2xl border border-dashed border-taupe text-center text-xs text-muted">No saved designs yet. Click <strong>Save Design to Lookbook</strong> to build your archive.</div>`;
+        return;
+      }
+      list.innerHTML = savedLooks.map((item, i) => `
+        <div class="flex items-center gap-3 p-3 rounded-2xl bg-cream border border-taupe">
+          <div class="w-12 h-16 rounded-xl bg-card border border-taupe p-1 shrink-0">${renderDressSVG(item.config, 'sv-' + i)}</div>
+          <div class="flex-1 min-w-0">
+            <p class="font-serif text-sm text-ink truncate">${item.title}</p>
+            <p class="text-[11px] text-muted truncate">${getMeta(FABRICS, item.config.fabric).short} • ${item.config.colorName}</p>
+            <div class="flex items-center gap-3 mt-1 text-[10px] uppercase tracking-wider">
+              <button type="button" onclick="loadConfig(${JSON.stringify(item.config).replace(/"/g, '&quot;')}, 'tryon'); closeSavedDrawer();" class="text-sage hover:text-ink font-medium">Try On</button>
+              <button type="button" onclick="loadConfig(${JSON.stringify(item.config).replace(/"/g, '&quot;')}, 'atelier'); closeSavedDrawer();" class="text-ink hover:text-sage font-medium">Edit</button>
+            </div>
+          </div>
+          <button type="button" onclick="removeSavedLook('${item.id}')" class="w-7 h-7 rounded-full border border-taupe hover:border-ink text-xs text-muted hover:text-ink">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function saveCurrentDesign() {
+      const info = buildConceptInfo(design);
+      savedLooks.unshift({ id: 'saved-' + Date.now(), title: info.title, config: { ...design } });
+      localStorage.setItem('drapeLineSaved', JSON.stringify(savedLooks));
+      updateSavedCounts();
+      renderSavedDrawer();
+      showToast(`Saved "${info.title}"`);
+    }
+
+    function removeSavedLook(id) {
+      savedLooks = savedLooks.filter(item => item.id !== id);
+      localStorage.setItem('drapeLineSaved', JSON.stringify(savedLooks));
+      updateSavedCounts();
+      renderSavedDrawer();
+    }
+
+    function openSavedDrawer() {
+      renderSavedDrawer();
+      const el = document.getElementById('saved-drawer-backdrop');
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeSavedDrawer() {
+      const el = document.getElementById('saved-drawer-backdrop');
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    document.getElementById('btn-save-design').addEventListener('click', saveCurrentDesign);
+    document.getElementById('nav-saved-btn').addEventListener('click', openSavedDrawer);
+    document.getElementById('avatar-pill-btn').addEventListener('click', openSavedDrawer);
+    document.getElementById('saved-drawer-backdrop').addEventListener('click', e => {
+      if (e.target.id === 'saved-drawer-backdrop') closeSavedDrawer();
+    });
+
+    async function submitEmailCapture(email, statusEl, formEl) {
+      const payload = {
+        email,
+        savedLooks: savedLooks.map(item => ({ id: item.id, title: item.title, config: item.config })),
+        currentDesign: design
+      };
+      localStorage.setItem('drapeLineInboxEmail', email);
+      try {
+        const res = await fetch('/api/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('Fallback');
+        statusEl.textContent = `Saved! Your design concept has been sent to ${email}.`;
+      } catch {
+        statusEl.textContent = `Queued locally for ${email} (ready for /api/subscribe on Cloudflare).`;
+      }
+      formEl.reset();
+    }
+
+    document.getElementById('inbox-email-form').addEventListener('submit', e => {
+      e.preventDefault();
+      submitEmailCapture(document.getElementById('inbox-email-input').value.trim(), document.getElementById('inbox-email-status'), e.target);
+    });
+
+    document.getElementById('drawer-email-form').addEventListener('submit', e => {
+      e.preventDefault();
+      submitEmailCapture(document.getElementById('drawer-email-input').value.trim(), document.getElementById('drawer-email-status'), e.target);
+    });
+
+    // Legal / Info Modal
+    const INFO_PAGES = {
+      about: {
+        title: 'About DRAPE & LINE',
+        html: `<p><strong>DRAPE &amp; LINE</strong> is an independent, brand-agnostic dress lookbook and interactive silhouette studio designed to help you explore necklines, sleeves, skirts, fabrics, and colors before you buy or sew.</p>`
+      },
+      contact: {
+        title: 'Contact & Partnerships',
+        html: `<p>Email: <a href="mailto:hello@drapeandline.com" class="text-sage hover:underline">hello@drapeandline.com</a></p>`
+      },
+      disclosure: {
+        title: 'Affiliate Disclosure',
+        html: `<p>Some links on this site are affiliate links. We may earn a small commission at no extra cost to you.</p>`
+      },
+      privacy: {
+        title: 'Privacy Policy',
+        html: `<p>Photos uploaded to Virtual Try-On are processed strictly inside your browser and never uploaded to our servers.</p>`
+      },
+      terms: {
+        title: 'Terms of Use',
+        html: `<p>Dress concepts and retail search links are provided for informational purposes only.</p>`
+      }
+    };
+
+    function openInfoModal(pageKey) {
+      const page = INFO_PAGES[pageKey];
+      if (!page) return;
+      document.getElementById('info-modal-title').textContent = page.title;
+      document.getElementById('info-modal-body').innerHTML = page.html;
+      document.getElementById('info-modal').hidden = false;
+    }
+
+    function closeInfoModal() {
+      document.getElementById('info-modal').hidden = true;
+    }
+
+    // Trending
+    const FALLBACK_TRENDS = [
+      { date: 'December 2026', title: 'Sculpted Velvet Column Gown', silhouette: 'Column Slit', fabric: 'Velvet', color: 'Deep Navy', colorHex: '#2B3A4A', neckline: 'oneshoulder', sleeve: 'long', skirt: 'column', fabricId: 'velvet', details: 'Architectural one-shoulder velvet columns are leading winter galas.' },
+      { date: 'November 2026', title: 'Sage Bias-Cut Silk Midi', silhouette: 'Bias-Cut Midi', fabric: 'Heavy Silk Satin', color: 'Olive Sage', colorHex: '#4F6D52', neckline: 'sweetheart', sleeve: 'sleeveless', skirt: 'bias', fabricId: 'satin', details: 'Fluid 19mm bias-cut satin midis remain a top wedding guest silhouette.' },
+      { date: 'October 2026', title: 'Terracotta Tiered Linen Maxi', silhouette: 'Tiered Maxi', fabric: 'Crisp Linen', color: 'Terracotta Rose', colorHex: '#B56E5D', neckline: 'sweetheart', sleeve: 'puff', skirt: 'tiered', fabricId: 'linen', details: 'Warm earth-toned tiered linen dresses headline early resort edits.' }
+    ];
+
+    function renderTrendingList(items, sources = []) {
+      const container = document.getElementById('trending-results');
+      container.innerHTML = items.map((item, idx) => {
+        const cfg = {
+          neckline: item.neckline || 'sweetheart',
+          sleeve: item.sleeve || 'sleeveless',
+          skirt: item.skirt || 'bias',
+          fabric: item.fabricId || 'satin',
+          colorHex: item.colorHex || '#4F6D52',
+          colorName: item.color || 'Olive Sage'
+        };
+        return `
+          <article class="bg-card rounded-2xl border border-taupe p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4 shadow-[0_2px_10px_rgba(44,42,40,0.03)]">
+            <div class="w-20 h-28 rounded-xl bg-cream border border-taupe p-1.5 shrink-0">${renderDressSVG(cfg, 'tr-' + idx)}</div>
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-sageSoft text-sage text-[10px] font-semibold uppercase tracking-wider">${item.date}</span>
+                <span class="px-2 py-0.5 rounded-full bg-cream border border-taupe text-[10px] text-muted">${item.silhouette}</span>
+                <span class="px-2 py-0.5 rounded-full bg-cream border border-taupe text-[10px] text-muted">${item.fabric}</span>
+              </div>
+              <h3 class="font-serif text-lg sm:text-xl text-ink">${item.title}</h3>
+              <p class="text-xs text-muted leading-relaxed">${item.details}</p>
+            </div>
+            <div class="flex sm:flex-col gap-2 w-full sm:w-auto shrink-0">
+              <button type="button" onclick="loadConfig(${JSON.stringify(cfg).replace(/"/g, '&quot;')}, 'tryon')" class="flex-1 sm:w-32 py-2 px-3 rounded-full bg-sage hover:bg-sageDark text-white text-[11px] font-medium transition-colors">Try On →</button>
+              <button type="button" onclick="loadConfig(${JSON.stringify(cfg).replace(/"/g, '&quot;')}, 'atelier')" class="flex-1 sm:w-32 py-2 px-3 rounded-full bg-cream border border-taupe hover:border-ink text-ink text-[11px] font-medium transition-colors">Customize</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      const sourcesWrap = document.getElementById('trending-sources-wrap');
+      const sourcesEl = document.getElementById('trending-sources');
+      if (sources.length) {
+        sourcesEl.innerHTML = sources.map(s => `<a href="${s.uri}" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-full bg-cream border border-taupe hover:border-sage text-[11px] text-ink truncate max-w-xs">${s.title}</a>`).join('');
+        sourcesWrap.classList.remove('hidden');
+      } else {
+        sourcesWrap.classList.add('hidden');
+      }
+    }
+
+    async function fetchTrendingDresses(query) {
+      const statusEl = document.getElementById('trending-status');
+      const btn = document.getElementById('trending-search-btn');
+      statusEl.textContent = `Searching the web for "${query}"...`;
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=`;
+      const prompt = `Search the web for trending dresses for: "${query}". Return ONLY a valid JSON array (no markdown fences) of 5 items ordered newest to oldest with keys: date, title, silhouette, fabric, color, colorHex, neckline, sleeve, skirt, fabricId, details.`;
+
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], tools: [{ google_search: {} }] })
+        });
+        if (!res.ok) throw new Error('API failed');
+        const result = await res.json();
+        const candidate = result.candidates?.[0];
+        const rawText = candidate?.content?.parts?.[0]?.text || '';
+        const match = rawText.match(/\[[\s\S]*\]/);
+        if (!match) throw new Error('No JSON');
+        const parsed = JSON.parse(match[0]);
+        const sources = (candidate?.groundingMetadata?.groundingAttributions || [])
+          .map(a => ({ uri: a.web?.uri, title: a.web?.title }))
+          .filter(s => s.uri && s.title);
+        renderTrendingList(parsed, sources);
+        statusEl.textContent = `Showing ${parsed.length} live trending dress results for "${query}".`;
+        trendingLoaded = true;
+      } catch {
+        renderTrendingList(FALLBACK_TRENDS, []);
+        statusEl.textContent = 'Showing curated Winter 2026 / Resort 2027 editorial trends.';
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60');
+      }
+    }
+
+    document.getElementById('trending-search-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const q = document.getElementById('trending-query-input').value.trim();
+      if (q) fetchTrendingDresses(q);
+    });
+
+    function loadConfig(cfg, targetView = 'tryon') {
+      design = { ...cfg };
+      document.getElementById('custom-hex-input').value = cfg.colorHex;
+      updateAll();
+      if (targetView) switchView(targetView);
+      showToast('Loaded dress into studio');
+    }
+
+    function renderPresetStrip() {
+      const el = document.getElementById('preset-strip');
+      el.innerHTML = PRESET_LOOKS.map((item, i) => `
+        <article class="bg-card rounded-2xl border border-taupe p-3.5 flex items-center gap-3 shadow-[0_2px_10px_rgba(44,42,40,0.03)]">
+          <div class="w-14 h-20 rounded-xl bg-cream border border-taupe p-1 shrink-0">${renderDressSVG(item.config, 'pr-' + i)}</div>
+          <div class="flex-1 min-w-0 space-y-1.5">
+            <h3 class="font-serif text-sm text-ink leading-snug line-clamp-2">${item.title}</h3>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="loadConfig(${JSON.stringify(item.config).replace(/"/g, '&quot;')}, 'atelier')" class="px-2.5 py-1 rounded-full bg-cream border border-taupe hover:border-ink text-[10px] font-medium text-ink transition-colors">Customize</button>
+              <button type="button" onclick="loadConfig(${JSON.stringify(item.config).replace(/"/g, '&quot;')}, 'tryon')" class="px-2.5 py-1 rounded-full bg-sageSoft hover:bg-sage text-sage hover:text-white text-[10px] font-medium transition-colors">Try On</button>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function renderLookbook() {
+      const filterEl = document.getElementById('lookbook-filters');
+      const gridEl = document.getElementById('lookbook-grid');
+      const all = [...LOOKBOOK_EXTRAS, ...PRESET_LOOKS];
+      const categories = ['All', 'Evening', 'Resort', 'Daywear'];
+
+      filterEl.innerHTML = categories.map(cat => `
+        <button type="button" onclick="lookbookFilter='${cat}'; renderLookbook();" class="px-3.5 py-1.5 rounded-full text-xs border transition-colors ${
+          lookbookFilter === cat ? 'bg-sage text-white border-sage' : 'bg-card text-muted border-taupe hover:border-ink hover:text-ink'
+        }">${cat}</button>
+      `).join('');
+
+      const list = lookbookFilter === 'All' ? all : all.filter(x => x.category === lookbookFilter);
+      gridEl.innerHTML = list.map((item, i) => `
+        <article class="bg-card rounded-2xl border border-taupe p-4 flex flex-col justify-between gap-4 shadow-[0_2px_10px_rgba(44,42,40,0.03)]">
+          <div class="h-60 rounded-xl bg-cream border border-taupe p-4 flex items-center justify-center">
+            <div class="w-32 h-48">${renderDressSVG(item.config, 'lb-' + i)}</div>
+          </div>
+          <div class="space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-serif text-lg text-ink">${item.title}</h3>
+                <p class="text-[11px] text-muted">${getMeta(FABRICS, item.config.fabric).short} • ${item.config.colorName}</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-cream border border-taupe text-[10px] uppercase tracking-wider text-muted">${item.category}</span>
+            </div>
+            <div class="flex items-center gap-2 pt-2 border-t border-taupe/70">
+              <button type="button" onclick="loadConfig(${JSON.stringify(item.config).replace(/"/g, '&quot;')}, 'tryon')" class="flex-1 py-2 px-3 rounded-full bg-sage hover:bg-sageDark text-white text-[11px] font-medium transition-colors">Try On →</button>
+              <button type="button" onclick="loadConfig(${JSON.stringify(item.config).replace(/"/g, '&quot;')}, 'atelier')" class="flex-1 py-2 px-3 rounded-full bg-cream border border-taupe hover:border-ink text-ink text-[11px] font-medium transition-colors">Customize</button>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function renderQuiz() {
+      const controlsEl = document.getElementById('quiz-controls');
+      const resultEl = document.getElementById('quiz-result');
+      const occasions = ['Summer Wedding', 'Cocktail Evening', 'Resort Getaway', 'Garden Brunch'];
+      const silhouettes = ['Bias-Cut Midi', 'Column Slit', 'Tiered Maxi', 'A-Line'];
+      const vibes = ['Romantic', 'Minimalist', 'Architectural'];
+
+      const group = (label, key, options) => `
+        <div class="space-y-2.5">
+          <p class="text-[11px] uppercase tracking-[0.14em] font-semibold text-ink">${label}</p>
+          <div class="flex flex-wrap gap-2">
+            ${options.map(opt => {
+              const active = quizState[key] === opt;
+              return `<button type="button" onclick="quizState.${key}='${opt}'; renderQuiz();" class="px-4 py-2 rounded-full text-xs font-medium border transition-colors ${
+                active ? 'bg-sage text-white border-sage shadow-sm' : 'bg-cream text-ink border-taupe hover:border-ink'
+              }">${opt}</button>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      controlsEl.innerHTML = group('1. Occasion', 'occasion', occasions) + group('2. Preferred Silhouette', 'silhouette', silhouettes) + group('3. Aesthetic Vibe', 'vibe', vibes);
+
+      const skirtMap = { 'Bias-Cut Midi': 'bias', 'Column Slit': 'column', 'Tiered Maxi': 'tiered', 'A-Line': 'aline' };
+      const neckMap = { 'Romantic': 'sweetheart', 'Minimalist': 'square', 'Architectural': 'oneshoulder' };
+      const colorMap = {
+        'Romantic': { hex: '#B56E5D', name: 'Terracotta Rose' },
+        'Minimalist': { hex: '#4F6D52', name: 'Olive Sage' },
+        'Architectural': { hex: '#2B3A4A', name: 'Deep Navy' }
+      };
+      const fabMap = { 'Summer Wedding': 'satin', 'Cocktail Evening': 'velvet', 'Resort Getaway': 'linen', 'Garden Brunch': 'floral' };
+
+      const col = colorMap[quizState.vibe] || COLORS[0];
+      const matchCfg = {
+        neckline: neckMap[quizState.vibe] || 'sweetheart',
+        sleeve: quizState.vibe === 'Romantic' ? 'flutter' : quizState.vibe === 'Architectural' ? 'long' : 'sleeveless',
+        skirt: skirtMap[quizState.silhouette] || 'bias',
+        fabric: fabMap[quizState.occasion] || 'satin',
+        colorHex: col.hex,
+        colorName: col.name
+      };
+      const info = buildConceptInfo(matchCfg);
+
+      resultEl.innerHTML = `
+        <div class="space-y-1">
+          <p class="text-[10px] uppercase tracking-[0.18em] text-sage font-semibold">Recommended Match</p>
+          <h2 class="font-serif text-2xl text-ink">${info.title}</h2>
+          <p class="text-xs text-muted">Tailored for <strong>${quizState.occasion}</strong> • ${quizState.vibe} aesthetic</p>
+        </div>
+        <div class="h-64 rounded-2xl bg-cream border border-taupe p-4 flex items-center justify-center">
+          <div class="w-36 h-52">${renderDressSVG(matchCfg, 'quiz-match')}</div>
+        </div>
+        <p class="text-xs text-muted leading-relaxed">${info.notes}</p>
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+          <button type="button" onclick="loadConfig(${JSON.stringify(matchCfg).replace(/"/g, '&quot;')}, 'tryon')" class="flex-1 py-2.5 px-4 rounded-full bg-sage hover:bg-sageDark text-white text-xs font-medium transition-colors">Try On Match →</button>
+          <button type="button" onclick="loadConfig(${JSON.stringify(matchCfg).replace(/"/g, '&quot;')}, 'atelier')" class="flex-1 py-2.5 px-4 rounded-full bg-cream border border-taupe hover:border-ink text-ink text-xs font-medium transition-colors">Customize</button>
+        </div>
+      `;
+    }
+
+    function switchView(view) {
+      activeView = view;
+      ['tryon', 'lookbook', 'atelier', 'trending', 'quiz'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+      });
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isActive = btn.dataset.nav === view;
+        btn.className = `nav-tab text-[11px] uppercase tracking-[0.14em] py-1 border-b-2 transition-colors ${
+          isActive ? 'font-semibold text-ink border-sage' : 'font-medium text-muted hover:text-ink border-transparent'
+        }`;
+      });
+
+      document.querySelectorAll('.nav-tab-mobile').forEach(btn => {
+        const isActive = btn.dataset.nav === view;
+        btn.className = `nav-tab-mobile shrink-0 px-3 py-1 rounded-full text-[11px] font-medium border ${
+          isActive ? 'border-sage bg-sage text-white' : 'border-taupe bg-card text-muted'
+        }`;
+      });
+
+      if (view === 'lookbook') renderLookbook();
+      if (view === 'quiz') renderQuiz();
+      if (view === 'trending' && !trendingLoaded) {
+        fetchTrendingDresses(document.getElementById('trending-query-input').value.trim());
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.querySelectorAll('[data-nav]').forEach(btn => {
+      btn.addEventListener('click', () => switchView(btn.dataset.nav));
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closeSavedDrawer();
+        closeInfoModal();
+      }
+    });
+
+    updateAll();
+    renderPresetStrip();
+    renderLookbook();
+    renderQuiz();
+    updateSavedCounts();
+  </script>
+</body>
+</html>
