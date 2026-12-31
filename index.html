@@ -1320,7 +1320,10 @@
         const res = await fetch('/api/subscribe', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({
+            email,
+            savedLooks: JSON.parse(localStorage.getItem('savedDresses') || '[]'),
+          }),
         });
         if (!res.ok) throw new Error('Fallback');
         statusEl.textContent = `Saved! Your design concept has been sent to ${email}.`;
