@@ -1351,6 +1351,13 @@
     if (submitBtn) submitBtn.disabled = false;
   }
 }
+   document.getElementById('email-capture-form')?.addEventListener('submit', e => {
+  e.preventDefault();
+  const formEl = e.currentTarget;
+  const email = formEl.querySelector('input[type="email"]')?.value || '';
+  const statusEl = document.getElementById('email-capture-status');
+  submitEmailCapture(email, statusEl, formEl);
+});
     // Legal / Info Modal
     const INFO_PAGES = {
       about: {
