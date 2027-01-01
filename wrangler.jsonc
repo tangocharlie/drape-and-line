@@ -1,4 +1,3 @@
-jsonc
 // ... existing code ...
 "assets": {
   "directory": "./public", // Recommended over "." to avoid exposing config/source files
