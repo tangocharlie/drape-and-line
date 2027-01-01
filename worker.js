@@ -18,7 +18,7 @@ export default {
         }
 
         await env.DB.prepare(
-          'INSERT INTO workerrs (email, saved_looks, current_design) VALUES (?, ?, ?)'
+          'INSERT INTO subscribers (email, saved_looks, current_design) VALUES (?, ?, ?)'
         )
           .bind(
             email.trim().toLowerCase(),
