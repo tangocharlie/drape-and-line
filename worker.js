@@ -1,8 +1,10 @@
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const isSubscribeRoute =
+      url.pathname === '/api/subscribe' || url.pathname === '/api/worker';
 
-    if (url.pathname === '/api/worker' && request.method === 'GET') {
+    if (isSubscribeRoute && request.method === 'GET') {
       return Response.json({
         ok: true,
         hasDB: Boolean(env.DB),
@@ -10,7 +12,7 @@ export default {
       });
     }
 
-    if (url.pathname === '/api/worker' && request.method === 'POST') {
+    if (isSubscribeRoute && request.method === 'POST') {
       try {
         const { email, savedLooks = [], currentDesign = {} } = await request.json();
         if (!email || !email.includes('@')) {
