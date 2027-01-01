@@ -1310,26 +1310,46 @@
     });
 
     async function submitEmailCapture(email, statusEl, formEl) {
-      const payload = {
-        email,
-        savedLooks: savedLooks.map(item => ({ id: item.id, title: item.title, config: item.config })),
-        currentDesign: design
-      };
-      localStorage.setItem('drapeLineInboxEmail', email);
-      try {
-        const res = await fetch('/api/subscribe', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        if (!res.ok) throw new Error('Fallback');
-        statusEl.textContent = `Saved! Your design concept has been sent to ${email}.`;
-      } catch {
-        statusEl.textContent = `Queued locally for ${email} (ready for /api/subscribe on Cloudflare).`;
-      }
-      formEl.reset();
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    statusEl.textContent = 'Please enter a valid email address.';
+    return;
+  }
+
+  const submitBtn = formEl.querySelector('button[type="submit"]');
+  if (submitBtn) submitBtn.disabled = true;
+  statusEl.textContent = 'Saving your design...';
+
+  const payload = {
+    email: cleanEmail,
+    savedLooks: savedLooks.map(({ id, title, config }) => ({ id, title, config })),
+    currentDesign: design
+  };
+
+  localStorage.setItem('drapeLineInboxEmail', cleanEmail);
+
+  try {
+    const res = await fetch('/api/subscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || `Request failed (${res.status})`);
     }
 
+    statusEl.textContent = `Saved! Your design concept has been sent to ${cleanEmail}.`;
+    formEl.reset();
+  } catch (err) {
+    console.error('Email capture failed:', err);
+    localStorage.setItem('drapeLineQueuedPayload', JSON.stringify(payload));
+    statusEl.textContent = `Saved locally for ${cleanEmail} — we couldn't reach the server right now.`;
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
+  }
+}
     document.getElementById('inbox-email-form').addEventListener('submit', e => {
       e.preventDefault();
       submitEmailCapture(document.getElementById('inbox-email-input').value.trim(), document.getElementById('inbox-email-status'), e.target);
