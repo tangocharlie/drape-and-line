@@ -1,14 +1,14 @@
+jsonc
 // ... existing code ...
 "assets": {
-"directory": ".",
-"binding": "ASSETS",
-"run_worker_first": ["/api/*"]
+  "directory": "./public", // Recommended over "." to avoid exposing config/source files
+  "binding": "ASSETS",
+  "run_worker_first": ["/api/*"]
 },
 "d1_databases": [
-{
-"binding": "DB",
-"database_name": "drape_subscribers",
-"database_id": "4e1f6f59-eef9-4e24-8f61-0224b7868e84"
-}
+  {
+    "binding": "DB",
+    "database_name": "drape_subscribers",
+    "database_id": "4e1f6f59-eef9-4e24-8f61-0224b7868e84"
+  }
 ]
-
