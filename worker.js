@@ -2,7 +2,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    if (url.pathname === '/api/subscribe' && request.method === 'GET') {
+    if (url.pathname === '/api/worker' && request.method === 'GET') {
       return Response.json({
         ok: true,
         hasDB: Boolean(env.DB),
@@ -10,7 +10,7 @@ export default {
       });
     }
 
-    if (url.pathname === '/api/subscribe' && request.method === 'POST') {
+    if (url.pathname === '/api/worker' && request.method === 'POST') {
       try {
         const { email, savedLooks = [], currentDesign = {} } = await request.json();
         if (!email || !email.includes('@')) {
@@ -18,7 +18,7 @@ export default {
         }
 
         await env.DB.prepare(
-          'INSERT INTO subscribers (email, saved_looks, current_design) VALUES (?, ?, ?)'
+          'INSERT INTO workerrs (email, saved_looks, current_design) VALUES (?, ?, ?)'
         )
           .bind(
             email.trim().toLowerCase(),
