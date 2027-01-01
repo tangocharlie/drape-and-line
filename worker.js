@@ -20,7 +20,11 @@ export default {
         }
 
         await env.DB.prepare(
-          'INSERT INTO subscribers (email, saved_looks, current_design) VALUES (?, ?, ?)'
+          `INSERT INTO subscribers (email, saved_looks, current_design)
+           VALUES (?, ?, ?)
+           ON CONFLICT(email) DO UPDATE SET
+             saved_looks = excluded.saved_looks,
+             current_design = excluded.current_design`
         )
           .bind(
             email.trim().toLowerCase(),
