@@ -1,5 +1,7 @@
 {
-  // ... your existing top-level fields (name, main, compatibility_date, etc.) ...
+  "name": "drape",
+  "main": "src/worker.js", // Change to your Worker entry file (e.g., src/index.js or worker.js)
+  "compatibility_date": "2026-01-01",
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
