@@ -24,4 +24,4 @@ Disallow: /wp-admin/
 Allow: /wp-admin/admin-ajax.php
 
 # Point crawlers to your XML sitemap
-Sitemap: https://drapeandline.com/sitemap_index.xml
+Sitemap: https://drapeandline.com/sitemap.xml
