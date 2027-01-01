@@ -1318,7 +1318,7 @@
       };
       localStorage.setItem('drapeLineInboxEmail', email);
       try {
-        const res = await fetch('/api/worker', {
+        const res = await fetch('/api/subscribe', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -1326,7 +1326,7 @@
         if (!res.ok) throw new Error('Fallback');
         statusEl.textContent = `Saved! Your design concept has been sent to ${email}.`;
       } catch {
-        statusEl.textContent = `Queued locally for ${email} (ready for /api/worker on Cloudflare).`;
+        statusEl.textContent = `Queued locally for ${email} (ready for /api/subscribe on Cloudflare).`;
       }
       formEl.reset();
     }
