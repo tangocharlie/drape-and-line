@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
 <head>
-  <meta name="google-site-verification" content="yphDijkK0H9TuVYxuB2AROw-fMPoQ7oaVdzZS2Qug1Q" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DRAPE &amp; LINE — Virtual Try-On Studio</title>
@@ -443,7 +442,7 @@
               <p class="text-[10px] uppercase tracking-[0.14em] font-semibold text-ink">Shop Similar Ready-to-Wear</p>
               <div class="space-y-2">
                 <select id="retailer-select" aria-label="Select a brand or store" class="w-full px-3 py-2 rounded-lg bg-cream border border-taupe text-xs text-ink focus:outline-none focus:border-sage cursor-pointer">
-                  <option value="amazon">Amazon</option>
+                  <option value="amazon">Amazon.ca</option>
                   <option value="reformation">Reformation</option>
                   <option value="nordstrom">Nordstrom</option>
                   <option value="aritzia">Aritzia</option>
@@ -453,7 +452,7 @@
                   <option value="azazie">Azazie</option>
                   <option value="simons">Simons</option>
                 </select>
-                <a id="btn-search-retailer" href="https://www.amazon.com/s?k=Olive%20Sage%20Sweetheart%20Silk%20Satin%20Bias-Cut%20Midi%20dress" target="_blank" rel="sponsored nofollow noopener" class="w-full py-2 px-3.5 rounded-lg bg-ink hover:bg-sage text-white text-[11px] font-medium transition-colors flex items-center justify-center gap-1.5">
+                <a id="btn-search-retailer" href="https://www.amazon.ca/s?k=Olive%20Sage%20Sweetheart%20Silk%20Satin%20Bias-Cut%20Midi%20dress" target="_blank" rel="sponsored nofollow noopener" class="w-full py-2 px-3.5 rounded-lg bg-ink hover:bg-sage text-white text-[11px] font-medium transition-colors flex items-center justify-center gap-1.5">
                   <span>Search on Store</span>
                   <span aria-hidden="true">→</span>
                 </a>
@@ -1311,53 +1310,36 @@
     });
 
     async function submitEmailCapture(email, statusEl, formEl) {
-  const cleanEmail = email.trim().toLowerCase();
-  if (!cleanEmail || !cleanEmail.includes('@')) {
-    statusEl.textContent = 'Please enter a valid email address.';
-    return;
-  }
-
-  const submitBtn = formEl.querySelector('button[type="submit"]');
-  if (submitBtn) submitBtn.disabled = true;
-  statusEl.textContent = 'Saving your design...';
-
-  const payload = {
-    email: cleanEmail,
-    savedLooks: savedLooks.map(({ id, title, config }) => ({ id, title, config })),
-    currentDesign: design
-  };
-
-  localStorage.setItem('drapeLineInboxEmail', cleanEmail);
-
-  try {
-    const res = await fetch('/api/subscribe', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(data.error || `Request failed (${res.status})`);
+      const payload = {
+        email,
+        savedLooks: savedLooks.map(item => ({ id: item.id, title: item.title, config: item.config })),
+        currentDesign: design
+      };
+      localStorage.setItem('drapeLineInboxEmail', email);
+      try {
+        const res = await fetch('/api/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('Fallback');
+        statusEl.textContent = `Saved! Your design concept has been sent to ${email}.`;
+      } catch {
+        statusEl.textContent = `Queued locally for ${email} (ready for /api/subscribe on Cloudflare).`;
+      }
+      formEl.reset();
     }
 
-    statusEl.textContent = `Saved! Your design concept has been sent to ${cleanEmail}.`;
-    formEl.reset();
-  } catch (err) {
-    console.error('Email capture failed:', err);
-    localStorage.setItem('drapeLineQueuedPayload', JSON.stringify(payload));
-    statusEl.textContent = `Saved locally for ${cleanEmail} — we couldn't reach the server right now.`;
-  } finally {
-    if (submitBtn) submitBtn.disabled = false;
-  }
-}
-   document.getElementById('email-capture-form')?.addEventListener('submit', e => {
-  e.preventDefault();
-  const formEl = e.currentTarget;
-  const email = formEl.querySelector('input[type="email"]')?.value || '';
-  const statusEl = document.getElementById('email-capture-status');
-  submitEmailCapture(email, statusEl, formEl);
-});
+    document.getElementById('inbox-email-form').addEventListener('submit', e => {
+      e.preventDefault();
+      submitEmailCapture(document.getElementById('inbox-email-input').value.trim(), document.getElementById('inbox-email-status'), e.target);
+    });
+
+    document.getElementById('drawer-email-form').addEventListener('submit', e => {
+      e.preventDefault();
+      submitEmailCapture(document.getElementById('drawer-email-input').value.trim(), document.getElementById('drawer-email-status'), e.target);
+    });
+
     // Legal / Info Modal
     const INFO_PAGES = {
       about: {
